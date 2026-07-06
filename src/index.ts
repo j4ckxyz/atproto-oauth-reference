@@ -1,8 +1,7 @@
 import express from 'express'
-import { createClient } from './client'
+import { createClient, SCOPE } from './client'
 import { getIronSession, IronSessionData } from 'iron-session'
 import { Agent } from '@atproto/api'
-import { getPublicJwks } from './keys'
 
 // Types for the session data stored in the browser cookie
 declare module 'iron-session' {
@@ -12,7 +11,7 @@ declare module 'iron-session' {
 }
 
 const app = express()
-const port = 3000
+const port = Number(process.env.PORT ?? 3000)
 
 // Session configuration (cookie settings)
 const sessionConfig = {
@@ -99,7 +98,9 @@ const run = async () => {
   // ---------------------------------------------------------
   // 2. Client Metadata Endpoint
   // ---------------------------------------------------------
-  // In a real app, this JSON might be needed by the PDS to verify the client.
+  // In production, the client_id IS this URL: the Authorization Server
+  // fetches this JSON document to learn about the client. It must be served
+  // with HTTP 200 and Content-Type application/json (res.json does both).
   app.get('/oauth-client-metadata.json', (req, res) => {
     res.json(client.clientMetadata)
   })
@@ -107,29 +108,31 @@ const run = async () => {
   // ---------------------------------------------------------
   // 2a. JWKS Endpoint (For Confidential Clients)
   // ---------------------------------------------------------
+  // `client.jwks` exposes only the PUBLIC halves of the keys in the keyset,
+  // so it is always safe to serve. Empty in public client mode.
   app.get('/.well-known/jwks.json', (req, res) => {
-    const jwks = getPublicJwks()
-    if (jwks) {
-        res.json(jwks)
-    } else {
-        res.status(404).send('JWKS not configured (Public Client mode)')
-    }
+    res.json(client.jwks)
   })
 
   // ---------------------------------------------------------
   // 3. Login Action
   // ---------------------------------------------------------
   app.post('/login', async (req, res) => {
-    const handle = req.body.handle
-    if (typeof handle !== 'string' || !handle) {
+    const identifier = req.body.handle
+    if (typeof identifier !== 'string' || !identifier) {
         return res.status(400).send('Handle is required')
     }
 
     try {
-      // authorize() performs handle resolution (handle -> DID) 
-      // and prepares the PDS authorization URL.
-      const url = await client.authorize(handle, {
-        scope: 'atproto transition:generic', // Requesting generic full access for this demo
+      // authorize() accepts a handle, a DID, or a PDS/entryway URL.
+      // For a handle it resolves the identity (handle -> DID -> DID document),
+      // verifies the handle bidirectionally, discovers the PDS and its
+      // Authorization Server, sends the Pushed Authorization Request (PAR)
+      // with PKCE + DPoP, and returns the authorization URL to redirect to.
+      // The requested scope must be a subset of the scope declared in the
+      // client metadata.
+      const url = await client.authorize(identifier, {
+        scope: SCOPE,
       })
       res.redirect(url.toString())
     } catch (err) {
@@ -144,9 +147,13 @@ const run = async () => {
   app.get('/oauth/callback', async (req, res) => {
     const params = new URLSearchParams(req.url.split('?')[1])
     try {
-      // Verify the state, exchange code for tokens, and store them.
+      // callback() performs all the security checks the atproto OAuth spec
+      // requires of clients: it verifies `state` and `iss`, completes PKCE,
+      // exchanges the code for DPoP-bound tokens, and verifies that the
+      // account (`sub` DID) is actually served by this Authorization Server.
+      // session.did is therefore a VERIFIED account identity.
       const { session } = await client.callback(params)
-      
+
       // Save the DID to the browser cookie so we remember the user.
       const reqSession = await getIronSession<IronSessionData>(req, res, sessionConfig)
       reqSession.did = session.did
@@ -182,10 +189,11 @@ function renderLogin() {
       <head><title>Login</title><style>body{font-family:sans-serif;padding:2rem;max-width:600px;margin:0 auto;}</style></head>
       <body>
         <h1>ATProto OAuth Reference</h1>
-        <p>Enter your handle (e.g., <code>alice.bsky.social</code>) to sign in.</p>
+        <h2>Sign in with the Atmosphere</h2>
+        <p>Enter your handle (e.g., <code>alice.bsky.social</code> or a custom domain like <code>alice.com</code>) to sign in with your AT Protocol account. You can also paste your DID or your PDS URL.</p>
         <form action="/login" method="POST">
           <label>Handle: <input name="handle" type="text" placeholder="alice.bsky.social" required /></label>
-          <button type="submit">Login</button>
+          <button type="submit">Sign in</button>
         </form>
       </body>
     </html>

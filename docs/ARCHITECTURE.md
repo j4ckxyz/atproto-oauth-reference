@@ -15,8 +15,9 @@ This reference app follows a standard server-side OAuth flow suited for a backen
     -   Uses `client-metadata` to define itself to the world (redirect URIs, etc.).
 
 3.  **Storage Adapters (`src/storage.ts`)**
-    -   **State Store**: Temporarily stores the random `state` parameter generated during the login request to prevent CSRF.
-    -   **Session Store**: Persists the actual Access and Refresh tokens (the "OAuth Session") mapped to the user's DID.
+    -   **State Store**: Temporarily stores per-login-attempt data (the random `state`, the PKCE verifier, the DPoP key) between `authorize()` and `callback()` to prevent CSRF and replay.
+    -   **Session Store**: Persists the actual Access and Refresh tokens plus the session's DPoP key (the "OAuth Session") mapped to the user's DID.
+    -   **Request Lock** (`src/client.ts`): refresh tokens are single-use in the atproto profile, so concurrent refreshes for the same session must be serialized or the session gets revoked.
 
 4.  **Database (`src/db.ts`)**
     -   A simple SQLite database to back the Storage Adapters.

@@ -15,11 +15,14 @@ In the AT Protocol, users have two identifiers: a **Handle** and a **DID** (Dece
 
 ## The Resolution Flow
 
-1.  **User Input**: User types `alice.bsky.social`.
-2.  **Resolution**: The OAuth client (or a resolver) queries the network to find the DID associated with that handle.
-3.  **Authentication**: The OAuth flow proceeds using the DID.
-4.  **Storage**: Your app stores the DID.
-5.  **Display**: When showing the user, you resolve the DID back to their *current* handle (or cache it and update periodically).
+1.  **User Input**: User types `alice.bsky.social` (handles are resolved via DNS TXT record or an HTTPS `/.well-known/atproto-did` file — the library supports both).
+2.  **Resolution**: The OAuth client resolves the handle to a DID, then resolves the DID document. The spec requires **bidirectional verification**: the DID document must claim the handle back, otherwise the handle is rejected.
+3.  **Discovery**: The DID document declares the account's PDS; the client fetches the PDS's `/.well-known/oauth-protected-resource` to find its Authorization Server.
+4.  **Authentication**: The OAuth flow proceeds. At the end, the client verifies that the `sub` DID in the token response matches the identity resolved at the start (a mandatory atproto-specific check — the library does this).
+5.  **Storage**: Your app stores the DID.
+6.  **Display**: When showing the user, you resolve the DID back to their *current* handle (or cache it and update periodically). Re-verify before trusting a cached handle.
+
+> **Alternative start**: users can also start login from their **PDS hostname** (e.g. when their handle is broken or they only remember their host). `client.authorize()` accepts a handle, a DID, or a PDS/entryway URL.
 
 ## Code Example
 
