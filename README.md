@@ -9,8 +9,33 @@ To demonstrate a secure, production-ready (conceptually) OAuth flow using `@atpr
 -   **Session Management**: Persisting sessions securely using a database.
 -   **Scopes**: Requesting least-privilege permissions (mandatory `atproto` + granular lexicon-scoped access).
 -   **Token Management**: Handling access and refresh tokens automatically.
-
 > **For AI coding agents**: see [SKILLS.md](./SKILLS.md) — a step-by-step quick reference for implementing atproto OAuth correctly.
+
+## Installing the Agent Guide (SKILLS.md)
+
+If you are using an AI coding assistant (such as **Claude Code** or **Google Antigravity (AGY)**) to build or integrate AT Protocol OAuth, you can register `SKILLS.md` as a global or project-specific skill. This allows your agent to automatically recognize and follow these specifications when working on atproto code.
+
+### Global Installation (Available to your agent across all local projects)
+
+* **Claude Code**:
+  ```bash
+  mkdir -p ~/.claude/skills/atproto-oauth && curl -fsSL https://raw.githubusercontent.com/j4ckxyz/atproto-oauth-reference/refs/heads/master/SKILLS.md -o ~/.claude/skills/atproto-oauth/SKILL.md
+  ```
+* **Google Antigravity (AGY)**:
+  ```bash
+  mkdir -p ~/.gemini/skills/atproto-oauth && curl -fsSL https://raw.githubusercontent.com/j4ckxyz/atproto-oauth-reference/refs/heads/master/SKILLS.md -o ~/.gemini/skills/atproto-oauth/SKILL.md
+  ```
+
+### Project-Local Installation (Available only within this repository)
+
+* **Claude Code**:
+  ```bash
+  mkdir -p .claude/skills/atproto-oauth && curl -fsSL https://raw.githubusercontent.com/j4ckxyz/atproto-oauth-reference/refs/heads/master/SKILLS.md -o .claude/skills/atproto-oauth/SKILL.md
+  ```
+* **Google Antigravity (AGY)**:
+  ```bash
+  mkdir -p .gemini/skills/atproto-oauth && curl -fsSL https://raw.githubusercontent.com/j4ckxyz/atproto-oauth-reference/refs/heads/master/SKILLS.md -o .gemini/skills/atproto-oauth/SKILL.md
+  ```
 
 ## Quick Start
 
